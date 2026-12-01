@@ -1,4 +1,5 @@
 import * as Lib from "metabase-lib";
+import type { TemplateTag } from "metabase-types/api";
 
 import { SAMPLE_DATABASE, SAMPLE_METADATA } from "./test-helpers";
 
@@ -62,5 +63,48 @@ describe("native query template tags", () => {
     const retrievedTags = Lib.templateTags(queryWithTags);
 
     expect(retrievedTags.state.required).toBe(false);
+  });
+
+  it("recognizes tags used only in optional SQL clauses", () => {
+    const queryText = `
+      SELECT {{state}}
+      [[WHERE state = {{state}}]]
+      [[AND city = {{city}}]]
+      -- [[AND zip = {{zip}}]]
+    `;
+    expect(Lib.optionalTemplateTagNames(queryText)).toEqual(["city"]);
+  });
+
+  it("preserves the display switch's original field filter configuration through serialization", () => {
+    const originalConfig: TemplateTag["display-switch-original-config"] = {
+      type: "dimension",
+      dimension: ["field", 1, null],
+      "widget-type": "string/=",
+      alias: "orders.state",
+      default: "CA",
+    };
+    const query = Lib.nativeQuery(
+      SAMPLE_DATABASE.id,
+      metadataProvider,
+      "SELECT * FROM orders [[WHERE {{state}}]]",
+    );
+    const tag = Lib.templateTags(query).state;
+    const updatedQuery = Lib.withTemplateTags(query, {
+      state: {
+        ...tag,
+        type: "number",
+        "display-switch": true,
+        "display-switch-original-config": originalConfig,
+      },
+    });
+    const savedQuery = Lib.fromJsQuery(
+      metadataProvider,
+      JSON.parse(JSON.stringify(Lib.toLegacyQuery(updatedQuery))),
+    );
+    expect(Lib.templateTags(savedQuery).state).toMatchObject({
+      type: "number",
+      "display-switch": true,
+      "display-switch-original-config": originalConfig,
+    });
   });
 });

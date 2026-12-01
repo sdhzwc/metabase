@@ -18,12 +18,14 @@ import { ContainerLabel, InputContainer } from "./TagEditorParam";
 type ParameterMultiSelectInputProps = {
   tag: TemplateTag;
   parameter: Parameter;
+  disabled?: boolean;
   onChangeMultiSelect: (isMultiSelect: boolean) => void;
 };
 
 export function ParameterMultiSelectInput({
   tag,
   parameter,
+  disabled,
   onChangeMultiSelect,
 }: ParameterMultiSelectInputProps) {
   return (
@@ -42,8 +44,9 @@ export function ParameterMultiSelectInput({
               </Group>
             }
             value="true"
+            disabled={disabled}
           />
-          <Radio label={t`A single value`} value="false" />
+          <Radio label={t`A single value`} value="false" disabled={disabled} />
         </Stack>
       </Radio.Group>
     </InputContainer>

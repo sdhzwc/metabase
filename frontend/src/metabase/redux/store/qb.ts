@@ -101,6 +101,7 @@ export interface QueryBuilderState {
   lastRunCard: Card | null;
 
   parameterValues: ParameterValuesMap;
+  displaySwitchSelection: { key: string; ids: string[] } | null;
 
   zoomedRowObjectId: number | string | null;
   tableForeignKeyReferences: Record<number, ForeignKeyReference> | null;

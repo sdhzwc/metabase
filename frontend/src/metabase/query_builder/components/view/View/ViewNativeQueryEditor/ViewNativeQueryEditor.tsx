@@ -1,5 +1,8 @@
 import { useInlineSQLPrompt } from "metabase/metabot/components/MetabotInlineSQLPrompt";
-import { getHighlightedNativeQueryLineNumbers } from "metabase/query_builder/selectors";
+import {
+  getDisplaySwitches,
+  getHighlightedNativeQueryLineNumbers,
+} from "metabase/query_builder/selectors";
 import { NativeQueryEditor } from "metabase/querying/components/NativeQueryEditor";
 import type { QueryModalType } from "metabase/querying/constants";
 import type { SelectionRange } from "metabase/querying/editor/types";
@@ -82,6 +85,9 @@ export const ViewNativeQueryEditor = (props: ViewNativeQueryEditorProps) => {
   const highlightedLineNumbers = useSelector(
     getHighlightedNativeQueryLineNumbers,
   );
+  const displaySwitchIds = useSelector(
+    (state) => getDisplaySwitches(state)?.ids,
+  );
 
   const inlineSQLPrompt = useInlineSQLPrompt(question, "qb");
 
@@ -112,9 +118,13 @@ export const ViewNativeQueryEditor = (props: ViewNativeQueryEditorProps) => {
         onRejectProposed={inlineSQLPrompt?.handleRejectProposed}
       >
         <NativeQueryEditor.TopBar>
-          <NativeQueryEditor.ParametersList />
+          <NativeQueryEditor.ParametersList
+            excludedParameterIds={displaySwitchIds}
+          />
           <NativeQueryEditor.Sidebar />
-          <NativeQueryEditor.ParameterDisplayConfigButton />
+          <NativeQueryEditor.ParameterDisplayConfigButton
+            excludedParameterIds={displaySwitchIds}
+          />
           <NativeQueryEditor.VisibilityToggler />
         </NativeQueryEditor.TopBar>
         <NativeQueryEditor.RunButton />

@@ -38,6 +38,7 @@ import { DatasetEditor } from "../../../DatasetEditor";
 import { QueryModals } from "../../../QueryModals";
 import { SavedQuestionIntroModal } from "../../../SavedQuestionIntroModal";
 import { ViewSidebar } from "../../ViewSidebar";
+import { DisplaySwitchSidebar } from "../DisplaySwitchSidebar/DisplaySwitchSidebar";
 import { NotebookContainer } from "../NotebookContainer";
 import { ViewHeaderContainer } from "../ViewHeaderContainer";
 import { ViewLeftSidebarContainer } from "../ViewLeftSidebarContainer";
@@ -302,6 +303,11 @@ const ViewInner = forwardRef<HTMLDivElement, ViewInnerProps>(
               showLeftSidebar={showLeftSidebar}
               showRightSidebar={showRightSidebar}
             />
+            {isNative && (
+              <DisplaySwitchSidebar
+                anotherSidebarOpen={showLeftSidebar || showRightSidebar}
+              />
+            )}
             <ViewSidebar
               side="right"
               isOpen={showRightSidebar}

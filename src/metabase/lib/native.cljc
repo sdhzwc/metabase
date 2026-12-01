@@ -103,6 +103,22 @@
           (recur found more)
           found)))))
 
+(defn optional-template-tag-names
+  "Returns the names of template tags used exclusively inside optional clauses."
+  [query-text]
+  (letfn [(tags [parts optional?]
+            (mapcat (fn [{:keys [type name contents]}]
+                      (case type
+                        ::lib.parse/param     (when-let [name (lib.params.parse/match-and-normalize-tag-name name)]
+                                                [[name optional?]])
+                        ::lib.parse/optional  (tags contents true)
+                        nil))
+                    (filter map? parts)))]
+    (let [uses (group-by first (tags (lib.parse/parse {} query-text) false))]
+      (keep (fn [[tag-name occurrences]]
+              (when (every? second occurrences) tag-name))
+            uses))))
+
 (mu/defn- rename-template-tag :- ::incomplete-template-tags
   [existing-tags :- ::lib.schema.template-tag/template-tags
    old-name      :- ::lib.schema.template-tag/name

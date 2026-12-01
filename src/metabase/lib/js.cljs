@@ -2073,6 +2073,11 @@
   [a-query]
   (template-tags-cljs->js (lib.core/template-tags a-query)))
 
+(defn ^:export optional-template-tag-names
+  "Returns the names of template tags used exclusively in optional clauses."
+  [query-text]
+  (into-array (lib.native/optional-template-tag-names query-text)))
+
 (defn ^:export has-write-permission
   "Returns whether the database targeted by `a-query` has native write permissions.
 

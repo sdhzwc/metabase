@@ -44,12 +44,14 @@ interface SetupOpts {
   tag?: TemplateTag;
   originalCard?: Card;
   transformDatabase?: (database: Database) => void;
+  optionalDisplaySwitchTagNames?: ReadonlySet<string>;
 }
 
 const setup = ({
   tag = createMockTemplateTag(),
   originalCard,
   transformDatabase,
+  optionalDisplaySwitchTagNames,
 }: SetupOpts = {}) => {
   const database = createSampleDatabase();
   transformDatabase?.(database);
@@ -92,6 +94,7 @@ const setup = ({
       setTemplateTag={setTemplateTag}
       setTemplateTagConfig={setTemplateTagConfig}
       setParameterValue={setParameterValue}
+      optionalDisplaySwitchTagNames={optionalDisplaySwitchTagNames}
     />,
     { storeInitialState: state },
   );
@@ -100,6 +103,100 @@ const setup = ({
 };
 
 describe("TagEditorParam", () => {
+  it.each([
+    ["text", "old value"],
+    ["number", "1"],
+  ] as const)(
+    "clears the %s variable's default while the display switch is enabled",
+    async (type, defaultValue) => {
+      const tag = createMockTemplateTag({ type, default: defaultValue });
+      const { setTemplateTag, setParameterValue, setTemplateTagConfig } = setup(
+        {
+          tag,
+          optionalDisplaySwitchTagNames: new Set([tag.name]),
+        },
+      );
+      const displaySwitch = screen.getByLabelText("Display switch");
+      expect(displaySwitch).not.toBeChecked();
+
+      await userEvent.click(displaySwitch);
+      expect(setTemplateTag).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: tag.id,
+          type: "number",
+          "display-switch": true,
+          default: undefined,
+          "display-switch-original-config": {
+            type,
+            default: defaultValue,
+          },
+        }),
+      );
+      expect(setParameterValue).toHaveBeenCalledWith(tag.id, null);
+      expect(setTemplateTagConfig).not.toHaveBeenCalled();
+    },
+  );
+
+  it("restores the original variable configuration when the display switch is turned off", async () => {
+    const originalConfig: TemplateTag["display-switch-original-config"] = {
+      type: "dimension",
+      default: "old value",
+      dimension: ["field", PEOPLE.NAME, null],
+      alias: "p.name",
+      "widget-type": "string/=",
+    };
+    const tag = createMockTemplateTag({
+      type: "number",
+      "display-name": "Updated label",
+      "display-switch": true,
+      "display-switch-original-config": originalConfig,
+    });
+    const { setTemplateTag, setParameterValue, setTemplateTagConfig } = setup({
+      tag,
+      optionalDisplaySwitchTagNames: new Set([tag.name]),
+    });
+
+    await userEvent.click(screen.getByLabelText("Display switch"));
+
+    expect(setTemplateTag).toHaveBeenCalledWith({
+      ...tag,
+      ...originalConfig,
+      "display-switch": false,
+      "display-switch-original-config": undefined,
+    });
+    expect(setParameterValue).toHaveBeenCalledWith(tag.id, "old value");
+    expect(setTemplateTagConfig).not.toHaveBeenCalled();
+  });
+
+  it("locks the numeric variable settings while the display switch is enabled", () => {
+    const tag = createMockTemplateTag({
+      type: "number",
+      "display-switch": true,
+    });
+    setup({ tag, optionalDisplaySwitchTagNames: new Set([tag.name]) });
+
+    expect(screen.getByTestId("variable-type-select")).toBeDisabled();
+    expect(screen.getByTestId("variable-type-select")).toHaveValue("Number");
+    expect(screen.getByLabelText("Always require a value")).toBeDisabled();
+    expect(screen.getByLabelText("Display switch")).toBeEnabled();
+    expect(
+      screen.queryByText("Default filter widget value"),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/its query value is 1/)).not.toBeInTheDocument();
+    const radios = screen.getAllByRole("radio");
+    expect(radios).toHaveLength(5);
+    for (const radio of radios) {
+      expect(radio).toBeDisabled();
+    }
+    expect(screen.getByRole("button", { name: "Edit" })).toBeDisabled();
+  });
+
+  it("disables the display switch for required variables", () => {
+    const tag = createMockTemplateTag({ required: true });
+    setup({ tag, optionalDisplaySwitchTagNames: new Set([tag.name]) });
+    expect(screen.getByLabelText("Display switch")).toBeDisabled();
+  });
+
   describe("dimension field fetching", () => {
     it("fetches the dimension field and its remapped field when mounting a dimension tag", async () => {
       setup({

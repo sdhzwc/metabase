@@ -73,6 +73,7 @@ export const createMockQueryBuilderState = (
   lastRunCard: null,
 
   parameterValues: {},
+  displaySwitchSelection: null,
 
   zoomedRowObjectId: null,
   tableForeignKeyReferences: null,

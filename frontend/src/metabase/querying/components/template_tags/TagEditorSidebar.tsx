@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { t } from "ttag";
 import _ from "underscore";
 
 import { SidebarContent } from "metabase/common/components/SidebarContent";
-import { useLocale } from "metabase/common/hooks";
+import { getOptionalTemplateTagNames } from "metabase/querying/components/parameter-display-switch";
 import { Badge, Box, Flex, Tabs, Text } from "metabase/ui";
-import { isSimplifiedChineseLocale } from "metabase/utils/i18n";
 import type Question from "metabase-lib/v1/Question";
 import type Database from "metabase-lib/v1/metadata/Database";
 import { isCurrentUserTemplateTagName } from "metabase-lib/v1/parameters/utils/template-tags";
@@ -48,6 +47,7 @@ interface TagEditorSidebarProps {
   onClose: () => void;
   getEmbeddedParameterVisibility: GetEmbeddedParamVisibility;
   parametersAreUserVisible?: boolean;
+  enableDisplaySwitches?: boolean;
 }
 
 export function TagEditorSidebar({
@@ -63,6 +63,7 @@ export function TagEditorSidebar({
   onClose,
   getEmbeddedParameterVisibility,
   parametersAreUserVisible = true,
+  enableDisplaySwitches = false,
 }: TagEditorSidebarProps) {
   const [section, setSection] = useState<TabId>(() => {
     const tags = query.variableTemplateTags();
@@ -73,6 +74,12 @@ export function TagEditorSidebar({
   const database = question.database();
   const parameters = question.parameters();
   const parametersById = _.indexBy(parameters, "id");
+  const queryText = enableDisplaySwitches ? query.queryText() : undefined;
+  const optionalDisplaySwitchTagNames = useMemo(
+    () =>
+      queryText == null ? undefined : getOptionalTemplateTagNames(queryText),
+    [queryText],
+  );
 
   const effectiveSection = tags.length === 0 ? "help" : section;
 
@@ -106,6 +113,7 @@ export function TagEditorSidebar({
             setParameterValue={setParameterValue}
             getEmbeddedParameterVisibility={getEmbeddedParameterVisibility}
             parametersAreUserVisible={parametersAreUserVisible}
+            optionalDisplaySwitchTagNames={optionalDisplaySwitchTagNames}
           />
         ) : (
           <Box p="lg">
@@ -123,6 +131,7 @@ export function TagEditorSidebar({
 }
 
 interface SettingsPaneProps {
+  optionalDisplaySwitchTagNames?: ReadonlySet<string>;
   tags: TemplateTag[];
   database?: Database | null;
   databases: Database[];
@@ -149,6 +158,7 @@ const SettingsPane = ({
   setParameterValue,
   getEmbeddedParameterVisibility,
   parametersAreUserVisible = true,
+  optionalDisplaySwitchTagNames,
 }: SettingsPaneProps) => {
   return tags.map((tag) => (
     <div key={tag.id}>
@@ -171,6 +181,7 @@ const SettingsPane = ({
           setTemplateTagConfig={setTemplateTagConfig}
           setParameterValue={setParameterValue}
           parametersAreUserVisible={parametersAreUserVisible}
+          optionalDisplaySwitchTagNames={optionalDisplaySwitchTagNames}
         />
       )}
     </div>
@@ -178,9 +189,6 @@ const SettingsPane = ({
 };
 
 const SystemTemplateTagInfo = ({ tag }: { tag: TemplateTag }) => {
-  const { locale } = useLocale();
-  const copy = getSystemTemplateTagInfoCopy(locale);
-
   return (
     <Box
       className={TagEditorParamS.TagContainer}
@@ -191,26 +199,12 @@ const SystemTemplateTagInfo = ({ tag }: { tag: TemplateTag }) => {
           {tag.name}
         </Text>
         <Badge color="brand" size="sm" variant="light">
-          {copy.badge}
+          {t`System built-in variable`}
         </Badge>
       </Flex>
       <Text c="text-secondary" size="sm">
-        {copy.description}
+        {t`This variable is automatically filled from the current signed-in user and cannot be manually set or overridden.`}
       </Text>
     </Box>
   );
 };
-
-function getSystemTemplateTagInfoCopy(locale?: string) {
-  if (isSimplifiedChineseLocale(locale)) {
-    return {
-      badge: "系统变量",
-      description: "由当前登录用户信息自动填充，无法手动设置或覆盖。",
-    };
-  }
-
-  return {
-    badge: t`System built-in variable`,
-    description: t`This variable is automatically filled from the current signed-in user and cannot be manually set or overridden.`,
-  };
-}

@@ -14,6 +14,7 @@ import ValuesSourceModal from "../ValuesSourceModal";
 
 interface ValuesSourceSettingsProps {
   parameter: Parameter;
+  disabled?: boolean;
   onChangeQueryType: (queryType: ValuesQueryType) => void;
   onChangeSourceSettings: (
     sourceType: ValuesSourceType,
@@ -23,6 +24,7 @@ interface ValuesSourceSettingsProps {
 
 export function ValuesSourceSettings({
   parameter,
+  disabled = false,
   onChangeQueryType,
   onChangeSourceSettings,
 }: ValuesSourceSettingsProps) {
@@ -48,6 +50,7 @@ export function ValuesSourceSettings({
             ownValue="list"
             selectedValue={queryType}
             label={t`Dropdown list`}
+            disabled={disabled}
             disableEdit={disableEdit}
             onEditClick={openModal}
           />
@@ -55,6 +58,7 @@ export function ValuesSourceSettings({
             ownValue="search"
             selectedValue={queryType}
             label={t`Search box`}
+            disabled={disabled}
             disableEdit={disableEdit}
             onEditClick={openModal}
           />
@@ -62,12 +66,13 @@ export function ValuesSourceSettings({
             ownValue="none"
             selectedValue={queryType}
             label={t`Input box`}
+            disabled={disabled}
             hideEdit
           />
         </Stack>
       </Radio.Group>
       <Modal
-        opened={isModalOpened}
+        opened={!disabled && isModalOpened}
         onClose={closeModal}
         size="65%"
         padding={0}
@@ -91,6 +96,7 @@ function RadioContainer({
   selectedValue,
   ownValue,
   label,
+  disabled = false,
   disableEdit = false,
   hideEdit = false,
   onEditClick,
@@ -98,6 +104,7 @@ function RadioContainer({
   selectedValue: ValuesQueryType;
   ownValue: ValuesQueryType;
   label: string;
+  disabled?: boolean;
   disableEdit?: boolean;
   hideEdit?: boolean;
   onEditClick?: () => void;
@@ -105,7 +112,12 @@ function RadioContainer({
   const isChecked = selectedValue === ownValue;
   return (
     <Flex justify="space-between">
-      <Radio checked={isChecked} label={label} value={ownValue} />
+      <Radio
+        checked={isChecked}
+        label={label}
+        value={ownValue}
+        disabled={disabled}
+      />
       {isChecked && !hideEdit && (
         <Tooltip
           label={t`You can’t customize selectable values for this filter because it is linked to another one.`}
@@ -116,7 +128,7 @@ function RadioContainer({
           <div data-testid="values-source-settings-edit-btn">
             <Button
               onClick={onEditClick}
-              disabled={disableEdit}
+              disabled={disabled || disableEdit}
               variant="subtle"
               p={0}
               size="compact-md"

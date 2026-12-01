@@ -9,6 +9,7 @@ import {
   updateCardEmbeddingParams,
   updateCardEnableEmbedding,
 } from "metabase/api";
+import { setDisplaySwitchSelection } from "metabase/querying/components/parameter-display-switch";
 import { EDIT_QUESTION, NAVIGATE_TO_NEW_CARD } from "metabase/redux/dashboard";
 import {
   API_UPDATE_QUESTION,
@@ -532,6 +533,16 @@ export const parameterValues = createReducer<ParameterValuesMap>(
       );
   },
 );
+
+export const displaySwitchSelection = createReducer<{
+  key: string;
+  ids: string[];
+} | null>(null, (builder) => {
+  builder
+    .addCase(setDisplaySwitchSelection, (_state, { payload }) => payload)
+    .addCase(INITIALIZE_QB, () => null)
+    .addCase(RESET_QB, () => null);
+});
 
 export const currentState = createReducer<{
   card: Card;

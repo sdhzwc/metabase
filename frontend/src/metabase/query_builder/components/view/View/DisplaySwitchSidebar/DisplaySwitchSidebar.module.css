@@ -1,0 +1,41 @@
+.sidebar {
+  flex: 0 0 auto;
+  border-left: 1px solid var(--mb-color-border-neutral);
+  padding: 0 1rem 1rem;
+
+  &[data-collapsed] {
+    width: max-content;
+    min-width: 3rem;
+    padding-inline: 0.25rem;
+  }
+
+  @media screen and (max-width: 40em) {
+    &[data-another-sidebar-open] {
+      display: none;
+    }
+  }
+}
+
+.header {
+  height: 3rem;
+}
+
+.screenReaderOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bulkButton {
+  flex: 1;
+  color: var(--mb-color-text-secondary);
+  border-color: var(--mb-color-border-neutral);
+}
+
+.options {
+  max-height: min(28rem, 55vh);
+  overflow-y: auto;
+}

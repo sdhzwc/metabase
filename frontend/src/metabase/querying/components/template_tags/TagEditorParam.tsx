@@ -7,6 +7,10 @@ import { runRtkEndpoint } from "metabase/api/utils/run-rtk-endpoint";
 import { TemporalUnitSettings } from "metabase/parameters/components/TemporalUnitSettings";
 import { ValuesSourceSettings } from "metabase/parameters/components/ValuesSourceSettings";
 import { isSingleOrMultiSelectable } from "metabase/parameters/utils/parameter-type";
+import {
+  canBeDisplaySwitch,
+  isDisplaySwitchEnabled,
+} from "metabase/querying/components/parameter-display-switch";
 import { type DispatchFn, connect } from "metabase/redux";
 import type { State } from "metabase/redux/store";
 import { getMetadata } from "metabase/selectors/metadata";
@@ -47,6 +51,7 @@ import {
   TableMappingSelect,
   VariableTypeSelect,
 } from "./TagEditorParamParts";
+import { DisplaySwitchControl } from "./TagEditorParamParts/DisplaySwitchControl";
 import { FieldAliasInput } from "./TagEditorParamParts/FieldAliasInput";
 import { ParameterMultiSelectInput } from "./TagEditorParamParts/ParameterMultiSelectInput";
 import {
@@ -85,6 +90,7 @@ interface OwnProps {
   ) => void;
   setParameterValue: (tagId: TemplateTagId, value: RowValue) => void;
   parametersAreUserVisible?: boolean;
+  optionalDisplaySwitchTagNames?: ReadonlySet<string>;
 }
 
 function mapStateToProps(state: State) {
@@ -190,10 +196,54 @@ class TagEditorParamInner extends Component<
         "emit-alias": type === "table" ? true : undefined,
         "widget-type": type === "dimension" ? "none" : undefined,
         "table-id": undefined,
+        ...(tag["display-switch"] ? { "display-switch": false } : {}),
       });
 
       setParameterValue(tag.id, null);
       setTemplateTagConfig(tag, this.getTemplateTagConfigAfterTypeChange(type));
+    }
+  };
+
+  setDisplaySwitch = (checked: boolean) => {
+    const { tag, setTemplateTag, setParameterValue } = this.props;
+    const originalConfig = tag["display-switch-original-config"];
+
+    if (checked) {
+      setTemplateTag({
+        ...tag,
+        type: "number",
+        default: undefined,
+        ...(tag.type !== "number" && {
+          dimension: undefined,
+          alias: undefined,
+          "widget-type": undefined,
+          options: undefined,
+        }),
+        "display-switch": true,
+        "display-switch-original-config": _.pick(
+          tag,
+          "type",
+          "default",
+          "dimension",
+          "alias",
+          "widget-type",
+          "options",
+        ),
+      });
+      // Value-source and multi-select settings are stored on the card parameter
+      // and stay in place because the display switch does not use them.
+      setParameterValue(tag.id, null);
+      return;
+    }
+
+    setTemplateTag({
+      ...tag,
+      ...originalConfig,
+      "display-switch": false,
+      "display-switch-original-config": undefined,
+    });
+    if (originalConfig) {
+      setParameterValue(tag.id, originalConfig.default ?? null);
     }
   };
 
@@ -222,7 +272,13 @@ class TagEditorParamInner extends Component<
     const { tag, parameter, setTemplateTag, setParameterValue } = this.props;
 
     if (tag.required !== required) {
-      setTemplateTag({ ...tag, required: required });
+      setTemplateTag({
+        ...tag,
+        required,
+        ...(required && tag["display-switch"]
+          ? { "display-switch": false }
+          : {}),
+      });
     }
 
     if (!parameter) {
@@ -344,11 +400,13 @@ class TagEditorParamInner extends Component<
       embeddedParameterVisibility,
       setTemplateTagConfig,
       parametersAreUserVisible = true,
+      optionalDisplaySwitchTagNames,
     } = this.props;
 
     const isDimension = tag.type === "dimension";
     const isTemporalUnit = tag.type === "temporal-unit";
     const isTable = tag.type === "table";
+    const displaySwitch = isDisplaySwitchEnabled(tag);
     const field = Array.isArray(tag.dimension)
       ? metadata.field(tag.dimension[1])
       : null;
@@ -364,7 +422,11 @@ class TagEditorParamInner extends Component<
         <Box component="h3" className={TagEditorParamS.TagName}>
           {tag.name}
         </Box>
-        <VariableTypeSelect value={tag.type} onChange={this.setType} />
+        <VariableTypeSelect
+          value={tag.type}
+          disabled={displaySwitch}
+          onChange={this.setType}
+        />
 
         {(isDimension || isTemporalUnit) && (
           <FieldMappingSelect
@@ -443,6 +505,7 @@ class TagEditorParamInner extends Component<
               <ContainerLabel>{t`How should users filter on this variable?`}</ContainerLabel>
               <ValuesSourceSettings
                 parameter={parameter}
+                disabled={displaySwitch}
                 onChangeQueryType={this.setQueryType}
                 onChangeSourceSettings={this.setSourceSettings}
               />
@@ -455,6 +518,7 @@ class TagEditorParamInner extends Component<
             <ParameterMultiSelectInput
               tag={tag}
               parameter={parameter}
+              disabled={displaySwitch}
               onChangeMultiSelect={(isMultiSelect) =>
                 setTemplateTagConfig(tag, { isMultiSelect })
               }
@@ -466,6 +530,7 @@ class TagEditorParamInner extends Component<
             tag={tag}
             parameter={parameter}
             isEmbeddedDisabled={embeddedParameterVisibility === "disabled"}
+            displaySwitch={displaySwitch}
             onChangeDefaultValue={(value) => {
               this.setTemplateTagAttribute("default", value);
               this.props.setParameterValue(tag.id, value);
@@ -474,6 +539,18 @@ class TagEditorParamInner extends Component<
             parametersAreUserVisible={parametersAreUserVisible}
           />
         )}
+        {parametersAreUserVisible &&
+          parameter &&
+          optionalDisplaySwitchTagNames && (
+            <DisplaySwitchControl
+              checked={displaySwitch}
+              disabled={
+                !displaySwitch &&
+                !canBeDisplaySwitch(tag, optionalDisplaySwitchTagNames)
+              }
+              onChange={this.setDisplaySwitch}
+            />
+          )}
       </Box>
     );
   }

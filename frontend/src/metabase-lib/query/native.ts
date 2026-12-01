@@ -44,6 +44,10 @@ export function templateTags(query: Query): TemplateTags {
   return ML.template_tags(query);
 }
 
+export function optionalTemplateTagNames(queryText: string): string[] {
+  return ML.optional_template_tag_names(queryText);
+}
+
 export function hasWritePermission(query: Query): boolean {
   return ML.has_write_permission(query);
 }

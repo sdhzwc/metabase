@@ -112,6 +112,7 @@ export const NativeQueryRightSidebar = (
         <TagEditorSidebar
           {...props}
           query={query}
+          enableDisplaySwitches
           originalQuestion={originalQuestion}
           setTemplateTagConfig={(tag, config) =>
             dispatch(setTemplateTagConfig(tag, config))

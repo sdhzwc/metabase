@@ -38,6 +38,11 @@
    ;; wasn't previously enforced; we need to go in and fix those tests and make this non-optional
    [:id {:optional true} [:ref ::id]]])
 
+(mr/def ::display-switch-original-config
+  ;; The inactive configuration is stored in the editor's legacy tag format.
+  [:map {:decode/normalize common/normalize-map}
+   [:type [:ref ::type]]])
+
 ;;; Stuff shared between the Field filter and raw value template tag schemas.
 (mr/def ::value.common
   [:merge
@@ -46,7 +51,9 @@
     ;; default value for this parameter
     [:default {:optional true} any?]
     ;; whether or not a value for this parameter is required in order to run the query
-    [:required {:optional true} :boolean]]])
+    [:required {:optional true} :boolean]
+    [:display-switch {:optional true} :boolean]
+    [:display-switch-original-config {:optional true} [:ref ::display-switch-original-config]]]])
 
 ;; Example:
 ;;

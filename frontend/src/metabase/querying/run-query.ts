@@ -9,6 +9,7 @@ import {
 import type { Dispatch } from "metabase/redux/store";
 import Question from "metabase-lib/v1/Question";
 import type Metadata from "metabase-lib/v1/metadata/Metadata";
+import type { UiParameter } from "metabase-lib/v1/parameters/types";
 import { normalizeParameters } from "metabase-lib/v1/parameters/utils/parameter-values";
 import { getPivotOptions } from "metabase-lib/v1/queries/utils/pivot-options";
 import type {
@@ -26,6 +27,7 @@ type RunQuestionQueryOptions = {
   token?: string | null;
   ignoreCache?: boolean;
   collectionPreview?: boolean;
+  parameterOverrides?: UiParameter[];
   // Ability to override or add extra query params to the request, used by Embedding SDK
   queryParamsOverride?: Record<string, unknown>;
 };
@@ -185,12 +187,13 @@ export async function runQuestionQuery(
     token,
     ignoreCache = false,
     collectionPreview = false,
+    parameterOverrides,
     queryParamsOverride = {},
   }: RunQuestionQueryOptions,
 ): Promise<[Dataset]> {
   const canUseCardApiEndpoint = !isDirty && question.isSaved();
   const parameters = normalizeParameters(
-    question.parameters({ collectionPreview }),
+    parameterOverrides ?? question.parameters({ collectionPreview }),
   );
   const card = question.card();
 

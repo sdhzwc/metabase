@@ -16,6 +16,7 @@ export function DefaultRequiredValueControl({
   tag,
   parameter,
   isEmbeddedDisabled,
+  displaySwitch = false,
   parametersAreUserVisible = true,
   onChangeDefaultValue,
   onChangeRequired,
@@ -23,11 +24,13 @@ export function DefaultRequiredValueControl({
   tag: TemplateTag;
   parameter: Parameter;
   isEmbeddedDisabled: boolean;
+  displaySwitch?: boolean;
   parametersAreUserVisible?: boolean;
   onChangeDefaultValue: (value: any) => void;
   onChangeRequired: (value: boolean) => void;
 }) {
   const isMissing = tag.required && !tag.default;
+  const labelId = `default-value-label-${tag.id}`;
   const parameterWithoutDefault = useMemo(
     () => ({ ...parameter, default: null }),
     [parameter],
@@ -38,31 +41,36 @@ export function DefaultRequiredValueControl({
     : t`Enter a default value…`;
 
   return (
-    <div>
-      <ContainerLabel id={`default-value-label-${tag.id}`}>
-        {getLabel(tag, parametersAreUserVisible)}
-        {isMissing && <ErrorSpan> ({t`required`})</ErrorSpan>}
-      </ContainerLabel>
-
-      <Flex gap="xs" direction="column">
-        <div aria-labelledby={`default-value-label-${tag.id}`}>
-          <DefaultParameterValueWidget
-            parameter={parameterWithoutDefault}
-            value={tag.default}
-            setValue={onChangeDefaultValue}
-            isEditing
-            commitImmediately
-            mimicMantine
-            placeholder={placeholder}
-          />
+    <Flex gap="xs" direction="column">
+      {!displaySwitch && (
+        <div>
+          <ContainerLabel id={labelId}>
+            {getLabel(tag, parametersAreUserVisible)}
+            {isMissing && <ErrorSpan> ({t`required`})</ErrorSpan>}
+          </ContainerLabel>
+          <div aria-labelledby={labelId}>
+            <DefaultParameterValueWidget
+              parameter={parameterWithoutDefault}
+              value={tag.default}
+              setValue={onChangeDefaultValue}
+              isEditing
+              commitImmediately
+              mimicMantine
+              placeholder={placeholder}
+            />
+          </div>
         </div>
+      )}
 
-        <RequiredParamToggle
-          uniqueId={tag.id}
-          disabled={isEmbeddedDisabled}
-          value={tag.required ?? false}
-          onChange={onChangeRequired}
-          disabledTooltip={
+      <RequiredParamToggle
+        uniqueId={tag.id}
+        disabled={displaySwitch || isEmbeddedDisabled}
+        value={!displaySwitch && (tag.required ?? false)}
+        onChange={onChangeRequired}
+        disabledTooltip={
+          displaySwitch ? (
+            t`Display switch variables are optional.`
+          ) : (
             <>
               <Text lh={1.4}>
                 {t`This filter is set to disabled in an embedded question.`}
@@ -79,11 +87,11 @@ export function DefaultRequiredValueControl({
             break.`}
               </Text>
             </>
-          }
-          parametersAreUserVisible={parametersAreUserVisible}
-        />
-      </Flex>
-    </div>
+          )
+        }
+        parametersAreUserVisible={parametersAreUserVisible}
+      />
+    </Flex>
   );
 }
 

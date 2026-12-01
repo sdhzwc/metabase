@@ -13,10 +13,6 @@ import { createMockParameter } from "metabase-types/api/mocks";
 
 import { ParameterDisplayConfigButton } from "./ParameterDisplayConfigButton";
 
-jest.mock("metabase/common/hooks/use-locale", () => ({
-  useLocale: () => ({ locale: "en" }),
-}));
-
 const parameters = Array.from({ length: 5 }, (_, index) =>
   createMockParameter({
     id: `${index}`,

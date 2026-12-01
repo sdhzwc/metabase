@@ -52,6 +52,7 @@ const OPTIONS: Array<{ value: TemplateTagType; label: string }> = [
 
 export function VariableTypeSelect(props: {
   value: TemplateTagType;
+  disabled?: boolean;
   onChange: (value: TemplateTagType) => void;
 }) {
   return (
@@ -59,6 +60,7 @@ export function VariableTypeSelect(props: {
       <ContainerLabel>{t`Variable type`}</ContainerLabel>
       <Select
         value={props.value}
+        disabled={props.disabled}
         placeholder={t`Select…`}
         onChange={props.onChange}
         data={OPTIONS}

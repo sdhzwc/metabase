@@ -242,6 +242,8 @@ export interface TemplateTag {
   type: TemplateTagType;
   required?: boolean;
   default?: string | null;
+  "display-switch"?: boolean;
+  "display-switch-original-config"?: DisplaySwitchOriginalConfig;
 
   // Card template specific
   "card-id"?: number;
@@ -262,6 +264,11 @@ export interface TemplateTag {
   "table-id"?: TableId;
   "emit-alias"?: boolean;
 }
+
+export type DisplaySwitchOriginalConfig = Pick<
+  TemplateTag,
+  "type" | "default" | "dimension" | "alias" | "widget-type" | "options"
+>;
 
 export type TemplateTags = Record<TemplateTagName, TemplateTag>;
 

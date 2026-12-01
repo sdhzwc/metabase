@@ -2,6 +2,12 @@ import { createAction } from "redux-actions";
 import { t } from "ttag";
 
 import { isAbortError } from "metabase/api/client";
+import {
+  applyDisplaySwitchSelection,
+  getDisplaySwitchParameterIds,
+  getDisplaySwitchSelectionKey,
+  saveDisplaySwitchSelection,
+} from "metabase/querying/components/parameter-display-switch";
 import { runQuestionQuery as apiRunQuestionQuery } from "metabase/querying/run-query";
 import { syncVizSettingsWithSeries } from "metabase/querying/viz-settings/utils/sync-viz-settings";
 import { createThunkAction } from "metabase/redux";
@@ -15,6 +21,7 @@ import {
   SET_SHOW_LOADING_COMPLETE_FAVICON,
 } from "metabase/redux/query-builder";
 import type { Dispatch, GetState } from "metabase/redux/store";
+import { getUserId } from "metabase/selectors/user";
 import { getWhiteLabeledLoadingMessageFactory } from "metabase/selectors/whitelabel";
 import { getSensibleDisplays } from "metabase/visualizations";
 import * as Lib from "metabase-lib";
@@ -25,6 +32,8 @@ import type { Dataset } from "metabase-types/api";
 import {
   getAllNativeEditorSelectedText,
   getCard,
+  getDisplaySwitches,
+  getEffectiveRunParameters,
   getFirstQueryResult,
   getIsResultDirty,
   getIsRunning,
@@ -159,12 +168,31 @@ export const runQuestionQuery = ({
 
     const startTime = new Date();
     const cancelQueryController = new AbortController();
+    const state = getState();
+    const switches = getDisplaySwitches(state);
+    let parameterOverrides;
+    if (
+      switches &&
+      (!overrideWithQuestion ||
+        switches.key ===
+          getDisplaySwitchSelectionKey(question, getUserId(state)))
+    ) {
+      parameterOverrides = overrideWithQuestion
+        ? applyDisplaySwitchSelection(
+            question.parameters(),
+            getDisplaySwitchParameterIds(question),
+            switches.selectedIds,
+          )
+        : getEffectiveRunParameters(state);
+      saveDisplaySwitchSelection(switches.key, switches.selectedIds);
+    }
 
     apiRunQuestionQuery(question, {
       dispatch,
       signal: cancelQueryController.signal,
       ignoreCache: ignoreCache,
       isDirty: isQueryDirty,
+      ...(parameterOverrides ? { parameterOverrides } : {}),
     })
       .then((queryResults) => dispatch(queryCompleted(question, queryResults)))
       .catch((error) => dispatch(queryErrored(startTime, error)));

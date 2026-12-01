@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { t } from "ttag";
 
 import { useIsSmallScreen } from "metabase/common/hooks/use-is-small-screen";
-import { useLocale } from "metabase/common/hooks/use-locale";
 import {
   getDefaultVisibleParameterSlugs,
   getVisibleParameterSlugs,
@@ -18,20 +17,21 @@ import {
   Text,
   TextInput,
 } from "metabase/ui";
-import { isSimplifiedChineseLocale } from "metabase/utils/i18n";
 
 import VisibilityTogglerS from "../VisibilityToggler/VisibilityToggler.module.css";
 import { useNativeQueryEditorContext } from "../context/NativeQueryEditorContext";
 
 import S from "./ParameterDisplayConfigButton.module.css";
 
-export function ParameterDisplayConfigButton() {
+export function ParameterDisplayConfigButton({
+  excludedParameterIds,
+}: { excludedParameterIds?: ReadonlySet<string> } = {}) {
   const { question, setParameterValue, isNativeEditorOpen } =
     useNativeQueryEditorContext();
   const isSmallScreen = useIsSmallScreen();
-  const { locale } = useLocale();
-  const isChinese = isSimplifiedChineseLocale(locale);
-  const parameters = question.parameters();
+  const parameters = question
+    .parameters()
+    .filter(({ id }) => !excludedParameterIds?.has(id));
   const cardId = question.id() ?? question.card().original_card_id;
   const parameterSlugKey = parameters.map(({ slug }) => slug).join("\u0000");
   const parameterSlugs = useMemo(
@@ -45,6 +45,8 @@ export function ParameterDisplayConfigButton() {
     getDefaultVisibleParameterSlugs(parameterSlugs),
   );
   const [draftSlugs, setDraftSlugs] = useState<string[]>([]);
+  const title = t`Configure visible parameters`;
+  const searchLabel = t`Search parameters`;
 
   useEffect(() => {
     setSelectedSlugs(getVisibleParameterSlugs(cardId, parameterSlugs));
@@ -104,7 +106,7 @@ export function ParameterDisplayConfigButton() {
           onClick={openConfig}
         >
           <Text component="span" mr="sm" miw={70}>
-            {isChinese ? "配置展示项" : t`Configure visible parameters`}
+            {title}
           </Text>
           <Icon name="gear" size={18} aria-hidden />
         </Flex>
@@ -113,20 +115,18 @@ export function ParameterDisplayConfigButton() {
         <Box className={S.content}>
           <Box className={S.header}>
             <Text fw="bold" size="md" c="text-primary">
-              {isChinese ? "配置展示项" : t`Configure visible parameters`}
+              {title}
             </Text>
             <Flex align="center" gap="xs" mt="xs">
               <Icon name="info" size={14} c="text-secondary" />
               <Text size="sm" c="text-secondary">
-                {isChinese
-                  ? `共 ${parameters.length} 个参数，已选 ${draftSlugs.length} 个`
-                  : `${parameters.length} parameters, ${draftSlugs.length} selected`}
+                {t`${parameters.length} parameters, ${draftSlugs.length} selected`}
               </Text>
             </Flex>
             <TextInput
               value={search}
-              placeholder={isChinese ? "搜索参数" : "Search parameters"}
-              aria-label={isChinese ? "搜索参数" : "Search parameters"}
+              placeholder={searchLabel}
+              aria-label={searchLabel}
               leftSection={<Icon name="search" size={16} />}
               onChange={(event) => setSearch(event.target.value)}
               mt="md"
@@ -138,7 +138,7 @@ export function ParameterDisplayConfigButton() {
                 size="xs"
                 onClick={() => setDraftSlugs(parameterSlugs)}
               >
-                {isChinese ? "全选" : t`Select all`}
+                {t`Select all`}
               </Button>
               <Button
                 className={S.bulkButton}
@@ -148,7 +148,7 @@ export function ParameterDisplayConfigButton() {
                   setDraftSlugs(getDefaultVisibleParameterSlugs(parameterSlugs))
                 }
               >
-                {isChinese ? "重置" : t`Reset`}
+                {t`Reset`}
               </Button>
             </Flex>
           </Box>
@@ -166,10 +166,10 @@ export function ParameterDisplayConfigButton() {
           <Box className={S.footer}>
             <Flex gap="sm">
               <Button fullWidth onClick={save}>
-                {isChinese ? "保存" : t`Save`}
+                {t`Save`}
               </Button>
               <Button fullWidth onClick={() => setOpened(false)}>
-                {isChinese ? "取消" : t`Cancel`}
+                {t`Cancel`}
               </Button>
             </Flex>
           </Box>

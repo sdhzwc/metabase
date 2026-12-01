@@ -13,6 +13,12 @@ import {
   isQuestionRunnable,
   isSavedQuestionChanged,
 } from "metabase/querying/common/utils/question";
+import {
+  applyDisplaySwitchSelection,
+  getDisplaySwitchParameterIds,
+  getDisplaySwitchSelectionKey,
+  readDisplaySwitchSelection,
+} from "metabase/querying/components/parameter-display-switch";
 import type { State } from "metabase/redux/store";
 import {
   getEmbedOptions,
@@ -20,6 +26,7 @@ import {
 } from "metabase/selectors/embed";
 import { getMetadata } from "metabase/selectors/metadata";
 import { getSetting } from "metabase/selectors/settings";
+import { getUserId } from "metabase/selectors/user";
 import { parseTimestamp } from "metabase/utils/time-dayjs";
 import { isNotNull } from "metabase/utils/types";
 import {
@@ -303,8 +310,61 @@ const getLastRunParameterValues = createSelector(
   [getLastRunParameters],
   (parameters) => parameters.map((parameter) => parameter.value),
 );
+
+const getDisplaySwitchConfig = createSelector(
+  [getQuestion, getUserId],
+  (question, userId) => {
+    if (!question) {
+      return null;
+    }
+    const switchIds = getDisplaySwitchParameterIds(question);
+    if (switchIds.size === 0) {
+      return null;
+    }
+    const parameters = question
+      .parameters()
+      .filter(({ id }) => switchIds.has(id));
+    if (parameters.length === 0) {
+      return null;
+    }
+    return {
+      key: getDisplaySwitchSelectionKey(question, userId),
+      parameters,
+      ids: new Set(parameters.map(({ id }) => id)),
+    };
+  },
+);
+
+export const getDisplaySwitches = createSelector(
+  [getDisplaySwitchConfig, (state: State) => state.qb?.displaySwitchSelection],
+  (config, draft) => {
+    if (!config) {
+      return null;
+    }
+    const { key, ids } = config;
+    const selection =
+      draft?.key === key ? draft.ids : readDisplaySwitchSelection(key);
+    return {
+      ...config,
+      selectedIds: selection.filter((id) => ids.has(id)),
+    };
+  },
+);
+
+export const getEffectiveRunParameters = createSelector(
+  [getParameters, getQuestion, getDisplaySwitches],
+  (parameters, question, switches) =>
+    question && switches
+      ? applyDisplaySwitchSelection(
+          question.parameters(),
+          switches.ids,
+          switches.selectedIds,
+        )
+      : parameters,
+);
+
 const getNextRunParameterValues = createSelector(
-  [getParameters],
+  [getEffectiveRunParameters],
   (parameters) =>
     parameters.map((parameter) =>
       // parameters are "normalized" immediately before a query run, so in order
@@ -315,7 +375,7 @@ const getNextRunParameterValues = createSelector(
 );
 
 export const getNextRunParameters = createSelector(
-  [getParameters],
+  [getEffectiveRunParameters],
   (parameters) => normalizeParameters(parameters),
 );
 
