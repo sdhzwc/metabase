@@ -43135,7 +43135,7 @@ msgstr "签名无效"
 
 #: frontend/src/metabase/query_builder/components/view/View/DisplaySwitchSidebar/DisplaySwitchSidebar.tsx
 msgid "Display switches"
-msgstr "展示开关"
+msgstr "显示与隐藏列"
 
 #: frontend/src/metabase/query_builder/components/view/View/DisplaySwitchSidebar/DisplaySwitchSidebar.tsx
 #: frontend/src/metabase/querying/components/NativeQueryEditor/slots/ParameterDisplayConfigButton.tsx
@@ -43150,11 +43150,11 @@ msgstr "搜索参数"
 
 #: frontend/src/metabase/query_builder/components/view/View/DisplaySwitchSidebar/DisplaySwitchSidebar.tsx
 msgid "Collapse display switches"
-msgstr "收起展示开关"
+msgstr "收起「显示与隐藏列」面板"
 
 #: frontend/src/metabase/query_builder/components/view/View/DisplaySwitchSidebar/DisplaySwitchSidebar.tsx
 msgid "Expand display switches"
-msgstr "展开展示开关"
+msgstr "展开「显示与隐藏列」面板"
 
 #: frontend/src/metabase/query_builder/components/view/View/DisplaySwitchSidebar/DisplaySwitchSidebar.tsx
 msgid "Collapse panel"
@@ -43174,16 +43174,16 @@ msgstr "配置展示项"
 
 #: frontend/src/metabase/querying/components/template_tags/TagEditorParamParts/DisplaySwitchControl.tsx
 msgid "Display switch"
-msgstr "展开开关"
+msgstr "显示与隐藏列"
 
 #: frontend/src/metabase/querying/components/template_tags/TagEditorParamParts/DisplaySwitchControl.tsx
 msgid "Only non-required variables used exclusively in optional SQL clauses can use this switch."
-msgstr "仅在可选 SQL 条件中使用的非必填变量可以开启此开关。"
+msgstr "「显示与隐藏列」仅适用于只在可选 SQL 子句中使用的非必填变量。"
 
 #: frontend/src/metabase/querying/components/template_tags/TagEditorParamParts/DisplaySwitchControl.tsx
 msgid "When enabled, this variable moves from the top parameter bar to the Display switches panel."
-msgstr "开启后，变量将从顶部参数项移到右侧「展示开关」面板。"
+msgstr "开启后，变量将从顶部参数栏移到右侧「显示与隐藏列」面板。"
 
 #: frontend/src/metabase/querying/components/template_tags/TagEditorParamParts/DefaultRequiredValueControl.tsx
 msgid "Display switch variables are optional."
-msgstr "展示开关中的变量为非必填项。"
+msgstr "「显示与隐藏列」中的变量为非必填项。"

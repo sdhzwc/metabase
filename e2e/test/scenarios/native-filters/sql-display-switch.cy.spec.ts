@@ -143,11 +143,12 @@ describe("scenarios > filters > SQL display switches", () => {
       { visitQuestion: true },
     );
 
-    const panel = () => cy.findByRole("complementary", { name: "展示开关" });
+    const panel = () =>
+      cy.findByRole("complementary", { name: "显示与隐藏列" });
     const search = () => panel().findByRole("textbox", { name: "搜索参数" });
     panel().findByText("共 2 个参数，已选 0 个").should("be.visible");
     panel()
-      .findByRole("button", { name: "收起展示开关" })
+      .findByRole("button", { name: "收起「显示与隐藏列」面板" })
       .then(($panelToggle) => {
         H.queryBuilderMain()
           .findByTestId("visibility-toggler")
@@ -171,14 +172,18 @@ describe("scenarios > filters > SQL display switches", () => {
     panel().findByRole("button", { name: "全选" }).click();
     panel().findByText("共 2 个参数，已选 2 个").should("be.visible");
 
-    panel().findByRole("button", { name: "收起展示开关" }).realHover();
+    panel()
+      .findByRole("button", { name: "收起「显示与隐藏列」面板" })
+      .realHover();
     cy.findByRole("tooltip", { name: "收起面板" }).should("be.visible");
-    panel().findByRole("button", { name: "收起展示开关" }).click();
+    panel().findByRole("button", { name: "收起「显示与隐藏列」面板" }).click();
     panel().findByText("2/2").should("be.visible");
     search().should("not.exist");
-    panel().findByRole("button", { name: "展开展示开关" }).realHover();
+    panel()
+      .findByRole("button", { name: "展开「显示与隐藏列」面板" })
+      .realHover();
     cy.findByRole("tooltip", { name: "展开面板" }).should("be.visible");
-    panel().findByRole("button", { name: "展开展示开关" }).click();
+    panel().findByRole("button", { name: "展开「显示与隐藏列」面板" }).click();
     search().should("have.value", "First").clear();
     panel().findByRole("checkbox", { name: "Second" }).should("be.checked");
     panel().findByRole("button", { name: "重置" }).click();
